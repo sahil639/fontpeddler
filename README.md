@@ -1,29 +1,37 @@
-# Fontpeddler
+# Font Peddler
 
-Local Flask web app that bulk-converts **WOFF** / **WOFF2** font files to **OTF** / **TTF** and returns them in a zip.
+A font converter that runs in your browser, plus font picks, type notes and small tools.
+Made by [Sahil Pednekar](https://sahildesign.xyz).
 
-- Outline-aware: `.otf` when the font has CFF/CFF2 tables, `.ttf` when it has a `glyf` table.
-- Optional `Force every file to .otf` toggle in the UI / `force_otf` form flag on the API.
-- Broken files are skipped with a per-file note in `_conversion_report.txt` inside the zip.
-- Filename collisions are de-duplicated (`Foo.otf`, `Foo_2.otf`, ...).
-- Single-page dark UI with drag-and-drop and click-to-browse.
+Fonts are never uploaded. The site's security policy only lets it talk to itself, and no code sends a file.
 
-## Run
+## Run it
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
+npm install
+npm run dev     # http://localhost:5210
+npm test        # checks the converter
+npm run build   # makes dist/
 ```
 
-Then open <http://127.0.0.1:5000/>.
+## Where things are
 
-## API
+| To change | Edit |
+| --- | --- |
+| Font picks and what they say | `src/data/fonts.js` |
+| Type notes | `src/ui/notes.js` |
+| Tools | `src/ui/tool-*.js` |
+| Colours and layout | `src/styles/main.css` |
+| Logo and favicon | `public/logo.svg`, `public/favicon.svg`, then `npm run images` |
+| The converter | `src/font/` |
 
-`POST /convert` — multipart form:
+After adding a font for the homepage letter, run `npm run glyphs`.
 
-- `files`: one or more `.woff` / `.woff2` uploads (field repeated).
-- `force_otf` (optional): `1` / `true` / `on` to force `.otf` extension regardless of outline type.
+## What it converts
 
-Returns `application/zip` containing the converted fonts plus `_conversion_report.txt`.
+- **In:** OTF, TTF, WOFF, WOFF2, TTC, OTC, or a ZIP or folder of them.
+- **Out:** OTF, TTF, WOFF, WOFF2.
+- OTF to TTF and back redraws the curves. Hinting (tiny-size tuning for old screens) is not carried over.
+- Variable fonts keep their own format.
+
+The fonts on the site are open source. Credits are in `public/fonts/LICENSES.txt`.

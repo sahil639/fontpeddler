@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="green" data-effects="full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Font Peddler: a font converter that never uploads your files</title>
+  <meta name="description" content="Convert OTF, TTF, WOFF and WOFF2 in your browser, then find a better font. Free picks, type notes and small tools by Sahil Pednekar.">
+  <meta name="author" content="Sahil Pednekar">
+  <meta name="theme-color" content="#000000">
+  <link rel="canonical" href="https://fontpeddler.vercel.app/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Font Peddler">
+  <meta property="og:title" content="Font Peddler">
+  <meta property="og:description" content="Convert fonts in your browser. Then find a better one.">
+  <meta property="og:url" content="https://fontpeddler.vercel.app/">
+  <meta property="og:image" content="https://fontpeddler.vercel.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Font Peddler logo beside a large letter g drawn as an outline with its curve points showing.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@sahil_pednekar3">
+  <script src="/boot.js"></script>
+  <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#convert">Skip to the converter</a>
+
+  <header class="bar">
+    <a class="logo" href="/"><img src="/logo.svg" alt="" width="36" height="36">Font Peddler</a>
+    <nav aria-label="Sections">
+      <a href="#picks">Picks</a>
+      <a href="#notes">Notes</a>
+      <a href="#tools">Tools</a>
+      <button class="button icon" type="button" popovertarget="settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <div id="settings" class="settings" popover>
+    <fieldset class="field">
+      <legend>Colour</legend>
+      <div class="swatches" data-setting="accent"></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Background</legend>
+      <div class="segments" data-setting="theme"></div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Effects</legend>
+      <div class="segments" data-setting="effects"></div>
+      <p class="hint">Light turns off motion and suits older phones.</p>
+    </fieldset>
+  </div>
+
+  <main>
+    <section class="hero" id="convert">
+      <div class="intro">
+        <h1>Convert any font. Your files stay with you.</h1>
+        <p>Everything happens in this browser, so nothing is uploaded. When you're done, stay and find a better font.</p>
+        <div class="drop" id="drop">
+          <input id="file" class="visually-hidden" type="file" multiple accept=".otf,.ttf,.woff,.woff2,.ttc,.otc,.zip">
+          <label class="button primary" for="file">Choose fonts</label>
+          <p class="drop-hint">or drop them anywhere on this page</p>
+          <p class="hint">OTF, TTF, WOFF, WOFF2, TTC or a ZIP. No font handy? <button class="link" type="button" id="sample">Try Young Serif</button></p>
+        </div>
+      </div>
+      <figure class="stage">
+        <canvas id="stage" role="img" aria-label="A large letter drawn as an outline, with the points that shape it"></canvas>
+        <figcaption>
+          <span id="stage-name">Young Serif</span>
+          <span class="hint keys">Press any letter key</span>
+          <button class="link" type="button" id="stage-next">Next font</button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="results" class="results" aria-label="Your fonts" hidden></section>
+    <p id="status" class="status" role="status"></p>
+
+    <section id="picks" class="section">
+      <div class="heading">
+        <h2>Fonts I'd tell a friend about</h2>
+        <p>All free, even for paid work. Type your own words to try them.</p>
+      </div>
+    </section>
+
+    <section id="notes" class="section">
+      <div class="heading">
+        <h2>Things I wish I knew sooner about type</h2>
+        <p>Four small lessons. Drag something and you'll see the point.</p>
+      </div>
+    </section>
+
+    <section id="tools" class="section">
+      <div class="heading">
+        <h2>Three tools I kept needing</h2>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Made by <a href="https://sahildesign.xyz">Sahil Pednekar</a>, a product designer.</p>
+    <p><a href="https://github.com/sahil639/fontpeddler">Code</a> <a href="/fonts/LICENSES.txt">Font credits</a></p>
+  </footer>
+
+  <noscript><p class="noscript">Font Peddler converts fonts with JavaScript, on your device. Please turn it on to use the site.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "fontpeddler",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5210 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 5211 --strictPort",
+    "test": "node --test test/*.test.js",
+    "images": "node scripts/build-images.js",
+    "glyphs": "node scripts/build-glyphs.js"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "woff2-encoder": "^2.0.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}
