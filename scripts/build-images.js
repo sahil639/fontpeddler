@@ -4,10 +4,10 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { unpackOutline } from '../src/font/pack.js';
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const work = mkdtempSync(join(tmpdir(), 'fontpeddler-'));
+const work = mkdtempSync(join(tmpdir(), 'glyphcart-'));
+const logoData = `data:image/svg+xml;base64,${readFileSync('public/logo.svg').toString('base64')}`;
 const asset = (path) => pathToFileURL(resolve('public', path)).href;
 
 function shoot(name, width, height, body, transparent = false) {
@@ -22,28 +22,15 @@ function shoot(name, width, height, body, transparent = false) {
   console.log(`public/${name}.png`);
 }
 
-// The share image: the homepage letter, large, with its points showing.
-const { contours } = unpackOutline(JSON.parse(readFileSync('public/glyphs/young-serif.json', 'utf8')).g);
-const shape = contours.map((c) => `M${c.x} ${-c.y}${c.segs.map((s) => (s.t === 'Q' ? `Q${s.cx} ${-s.cy} ${s.x} ${-s.y}` : `L${s.x} ${-s.y}`)).join('')}Z`).join('');
-const dots = contours.flatMap((c) => c.segs.flatMap((s) => [
-  `<rect x="${s.x - 7}" y="${-s.y - 7}" width="14" height="14" fill="#000" stroke="#fff" stroke-width="3"/>`,
-  s.t === 'Q' ? `<circle cx="${s.cx}" cy="${-s.cy}" r="6" fill="#fff"/>` : '',
-])).join('');
-const nodes = contours.flatMap((c) => c.segs);
-const [xs, ys] = [nodes.map((n) => n.x), nodes.map((n) => -n.y)];
-const [left, top] = [Math.min(...xs) - 20, Math.min(...ys) - 20];
-const viewBox = `${left} ${top} ${Math.max(...xs) - left + 20} ${Math.max(...ys) - top + 20}`;
-
+// The share image: the raccoon and the name.
 shoot('og', 1200, 630, `<style>
   @font-face{font-family:Geist;src:url(${asset('fonts/geist.woff2')});font-weight:100 900}
-  body{background:#000;color:#fff;font-family:Geist;padding:72px;display:grid;grid-template-columns:1fr 400px;gap:56px;align-items:center}
-  img{display:block;width:104px;height:104px;margin-bottom:40px}
-  h1{font-size:92px;line-height:1;font-weight:500;letter-spacing:-.04em}
-  p{margin-top:28px;font-size:34px;line-height:1.3;color:#a8a8a8}
-  svg.g{height:500px;justify-self:end}
-</style><div><img src="${asset('logo.svg')}"><h1>Font Peddler</h1><p>Convert fonts in your browser.<br>Then find a better one.</p></div>
-<svg class="g" viewBox="${viewBox}"><path d="${shape}" fill="#52ff80" fill-opacity=".14" stroke="#52ff80" stroke-width="5"/>${dots}</svg>`);
+  body{background:#000;color:#fff;font-family:Geist;padding:0 64px 0 72px;display:grid;grid-template-columns:1fr 540px;gap:32px;align-items:center}
+  h1{font-size:96px;line-height:.98;font-weight:500;letter-spacing:-.045em}
+  p{margin-top:32px;font-size:32px;line-height:1.35;color:#a8a8a8}
+  i{display:block;height:340px;background:#eedfdc;-webkit-mask:url(${logoData}) center/contain no-repeat}
+</style><div><h1>Glyph<br>Cart</h1><p>Convert fonts in your browser.<br>Then find a better one.</p></div><i></i>`);
 
 const icon = (size) => `<img src="${asset('favicon.svg')}" style="display:block;width:${size}px;height:${size}px">`;
 shoot('favicon', 48, 48, icon(48), true);
-shoot('apple-touch-icon', 180, 180, `<body style="background:#000">${icon(180)}`);
+shoot('apple-touch-icon', 180, 180, `<body style="background:#eedfdc">${icon(180)}`);

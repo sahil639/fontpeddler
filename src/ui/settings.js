@@ -1,7 +1,7 @@
 // The visitor's choices, remembered on this device. boot.js applies them before first paint.
 import { $, h, segments } from './dom.js';
 
-const KEY = 'fontpeddler';
+const KEY = 'glyphcart';
 const root = document.documentElement;
 const listeners = new Set();
 

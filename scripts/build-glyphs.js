@@ -1,5 +1,5 @@
 // Pulls letter outlines out of the fonts, for the homepage stage and the type notes.
-// Also writes the stand-in logo files. Run with: npm run glyphs
+// Run with: npm run glyphs
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { FONTS, STAGE_FONTS } from '../src/data/fonts.js';
 import { openFontFile } from '../src/font/containers.js';

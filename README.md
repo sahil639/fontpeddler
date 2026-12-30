@@ -1,4 +1,4 @@
-# Font Peddler
+# Glyph Cart
 
 A font converter that runs in your browser, plus font picks, type notes and small tools.
 Made by [Sahil Pednekar](https://sahildesign.xyz).

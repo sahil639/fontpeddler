@@ -123,6 +123,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; bo
 /* ---------- Header ---------- */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0; }
 .logo { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 500; letter-spacing: -.01em; text-decoration: none; }
+.logo::before { content: ""; width: 51px; height: 32px; background: currentColor; mask: url("/logo.svg") center / contain no-repeat; }
 .bar nav { display: flex; align-items: center; gap: 24px; }
 .bar nav a { padding: 10px 0; text-decoration: none; }
 .bar nav a:hover { color: var(--accent); }

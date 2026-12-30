@@ -2,7 +2,7 @@
 (function () {
   var root = document.documentElement;
   var saved = {};
-  try { saved = JSON.parse(localStorage.getItem('fontpeddler') || '{}'); } catch (e) {}
+  try { saved = JSON.parse(localStorage.getItem('glyphcart') || '{}'); } catch (e) {}
   var net = navigator.connection || {};
   var slow = Boolean(net.saveData) || /2g$/.test(net.effectiveType || '');
   var weak = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
