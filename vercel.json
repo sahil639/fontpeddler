@@ -5,14 +5,14 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "fontpeddler.vercel.app"
         }
       ],
-      "destination": "https://glyphcart.vercel.app/:path*",
+      "destination": "https://glyphcart.vercel.app/$1",
       "permanent": true
     }
   ],
