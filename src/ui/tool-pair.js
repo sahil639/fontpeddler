@@ -94,5 +94,5 @@ export function pairTool() {
   set('heading', pair.heading);
   set('body', pair.body);
   onFontsChanged(fill);
-  return { el, setHeading: (id) => set('heading', id) };
+  return el;
 }

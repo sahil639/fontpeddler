@@ -1,6 +1,5 @@
 // "Font check": try a font out and see what it can do and whether you may use it.
 import { h, slider } from './dom.js';
-import { prefs } from './settings.js';
 
 const FEATURES = {
   liga: 'Ligatures', dlig: 'Fancy ligatures', calt: 'Smart alternates', smcp: 'Small caps', c2sc: 'Caps to small caps',
@@ -22,7 +21,7 @@ export function renderCheck({ face, info, unreadable, ready }) {
   const axes = Object.fromEntries(info.axes.map((axis) => [axis.tag, axis.default]));
   const features = {};
   const sampleHasLetters = info.languages.includes('English');
-  const words = sampleHasLetters ? prefs.words : String.fromCodePoint(...info.sample.slice(0, 12));
+  const words = sampleHasLetters ? 'Good type is quiet' : String.fromCodePoint(...info.sample.slice(0, 12));
   const type = h('div', {
     class: 'check-type', contenteditable: 'plaintext-only', role: 'textbox', 'aria-label': 'Preview text, click to edit', spellcheck: 'false',
     style: { fontFamily: `"${face}"`, fontSize: '56px' },

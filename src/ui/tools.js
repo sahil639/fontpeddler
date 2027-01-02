@@ -1,14 +1,12 @@
 // The tool shelf: pair tester, size scale and font check, in tabs.
 import { h } from './dom.js';
-import { onOpenPair } from './handoff.js';
 import { fontCheckTool } from './tool-check.js';
 import { pairTool } from './tool-pair.js';
 import { scaleTool } from './tool-scale.js';
 
 export function init(section) {
-  const pair = pairTool();
   const tools = [
-    ['pair', 'Pair tester', pair.el],
+    ['pair', 'Pair tester', pairTool()],
     ['scale', 'Size scale', scaleTool()],
     ['check', 'Font check', fontCheckTool()],
   ];
@@ -33,8 +31,4 @@ export function init(section) {
   } }, tabs);
   section.append(list, ...panels);
   open('pair');
-  onOpenPair((fontId) => {
-    open('pair');
-    pair.setHeading(fontId);
-  });
 }

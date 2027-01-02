@@ -1,32 +1,51 @@
-// Draws a letter with its real curve points, on springs that react to the pointer.
+// Draws a letter with its real curve points. Drag a point and the curve follows, like in a font editor.
 import { onPref, tier } from './settings.js';
 
-const REACH = 110; // how close the pointer must be to push a point, in px
-const PUSH = 34;
+const GRAB = { mouse: 14, pen: 18, touch: 22 }; // how close you must be to pick up a point, in px
 
 export class Stage {
-  #canvas; #ctx; #points = []; #contours = []; #outline = null;
-  #pointer = null; #frame = 0; #visible = false; #colors = {}; #size = 0;
+  #canvas; #ctx; #outline = null; #points = []; #contours = []; #colors = {};
+  #bounds = null; // the letter's original edges, in font units
+  #view = null; // how font units map to the canvas
+  #active = null; // the point under the pointer
+  #drag = null;
+  #onEdit;
 
-  constructor(canvas) {
+  /** `onEdit(edited)` runs when the letter is first changed, and when it is clean again. */
+  constructor(canvas, onEdit = () => {}) {
     this.#canvas = canvas;
     this.#ctx = canvas.getContext('2d');
+    this.#onEdit = onEdit;
     new ResizeObserver(() => this.#layout()).observe(canvas);
-    new IntersectionObserver(([entry]) => {
-      this.#visible = entry.isIntersecting;
-      this.#wake();
-    }).observe(canvas);
-    canvas.addEventListener('pointermove', (event) => {
-      const box = canvas.getBoundingClientRect();
-      this.#pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
-      this.#wake();
+
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.button || this.#drag) return;
+      const at = this.#locate(event);
+      const point = this.#nearest(at, GRAB[event.pointerType]);
+      if (!point) return;
+      canvas.setPointerCapture(event.pointerId);
+      // A corner point takes its handles along, so the curve keeps its shape around it.
+      const group = [point, ...point.handles].map((p) => ({ p, x: p.x, y: p.y }));
+      this.#drag = { id: event.pointerId, at, group };
+      this.#setActive(point);
     });
-    for (const type of ['pointerleave', 'pointercancel']) {
-      canvas.addEventListener(type, () => {
-        this.#pointer = null;
-        this.#wake();
+    canvas.addEventListener('pointermove', (event) => {
+      if (this.#drag?.id === event.pointerId) this.#move(event);
+      else if (!this.#drag && event.pointerType !== 'touch') this.#setActive(this.#nearest(this.#locate(event), GRAB[event.pointerType]));
+    });
+    for (const type of ['pointerup', 'pointercancel']) {
+      canvas.addEventListener(type, (event) => {
+        if (this.#drag?.id !== event.pointerId) return;
+        this.#drag = null;
+        this.#setActive(event.pointerType === 'touch' ? null : this.#active);
       });
     }
+    canvas.addEventListener('pointerleave', () => this.#drag || this.#setActive(null));
+    // On touch, a finger on a point drags it. Anywhere else, the page scrolls as usual.
+    canvas.addEventListener('touchstart', (event) => {
+      if (this.#nearest(this.#locate(event.changedTouches[0]), GRAB.touch)) event.preventDefault();
+    }, { passive: false });
+
     this.#readColors();
     onPref(() => {
       this.#readColors();
@@ -34,18 +53,17 @@ export class Stage {
     });
   }
 
-  /** Show a letter. Its points spring out from the middle unless effects are light. */
   show(outline) {
     this.#outline = outline;
+    this.reset();
+  }
+
+  /** Put every point back where the type designer left it. */
+  reset() {
+    this.#drag = this.#active = null;
+    this.#build();
     this.#layout();
-    if (!tier.lite) {
-      const middle = this.#size / 2;
-      for (const p of this.#points) {
-        p.dx = (middle - p.x) * 0.55;
-        p.dy = (middle - p.y) * 0.55;
-      }
-    }
-    this.#wake();
+    this.#onEdit(false);
   }
 
   #readColors() {
@@ -53,77 +71,86 @@ export class Stage {
     for (const name of ['accent', 'text', 'line-strong', 'bg']) this.#colors[name] = style.getPropertyValue(`--${name}`).trim();
   }
 
-  #layout() {
-    const size = this.#canvas.clientWidth;
-    if (!size) return;
-    const height = this.#canvas.clientHeight;
-    const ratio = Math.min(devicePixelRatio || 1, tier.lite ? 1.5 : 3);
-    this.#canvas.width = size * ratio;
-    this.#canvas.height = height * ratio;
-    this.#ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    this.#size = size;
-    if (this.#outline) this.#place(size, height);
-    this.#draw();
-  }
-
-  /** Turn font units into canvas points, fitted and centred. */
-  #place(width, height) {
-    const nodes = this.#outline.contours.flatMap((c) => [c, ...c.segs]);
-    const span = (key) => {
-      const values = nodes.map((n) => n[key]);
-      return [Math.min(...values), Math.max(...values)];
-    };
-    const [left, right] = span('x');
-    const [bottom, top] = span('y');
-    const scale = Math.min((width * 0.78) / (right - left), (height * 0.78) / (top - bottom));
+  /** Copy the outline into points that can be moved, still in font units. */
+  #build() {
+    this.#points = [];
     const point = (x, y, on) => {
-      const p = {
-        x: width / 2 + (x - (left + right) / 2) * scale,
-        y: height / 2 - (y - (top + bottom) / 2) * scale,
-        dx: 0, dy: 0, vx: 0, vy: 0, on,
-      };
+      const p = { x, y, on, handles: [] };
       this.#points.push(p);
       return p;
     };
-    this.#points = [];
     this.#contours = this.#outline.contours.map((c) => {
       const start = point(c.x, c.y, true);
+      let from = start;
       const segs = c.segs.map((s, i) => {
         const handles = s.t === 'Q' ? [point(s.cx, s.cy)] : s.t === 'C' ? [point(s.x1, s.y1), point(s.x2, s.y2)] : [];
         const closes = i === c.segs.length - 1 && s.x === c.x && s.y === c.y;
-        return { handles, end: closes ? start : point(s.x, s.y, true) };
+        const end = closes ? start : point(s.x, s.y, true);
+        if (handles.length) {
+          from.handles.push(handles[0]);
+          end.handles.push(handles.at(-1));
+        }
+        from = end;
+        return { handles, end };
       });
       return { start, segs };
     });
+    const span = (key) => this.#points.reduce(([low, high], p) => [Math.min(low, p[key]), Math.max(high, p[key])], [Infinity, -Infinity]);
+    this.#bounds = { x: span('x'), y: span('y') };
   }
 
-  #wake() {
-    if (tier.lite) this.#draw();
-    else if (!this.#frame && this.#visible) this.#frame = requestAnimationFrame(() => this.#tick());
+  /** Fit and centre the letter. Edits survive, because they live in font units. */
+  #layout() {
+    const { clientWidth: width, clientHeight: height } = this.#canvas;
+    if (!width) return;
+    const ratio = Math.min(devicePixelRatio || 1, tier.lite ? 1.5 : 3);
+    this.#canvas.width = width * ratio;
+    this.#canvas.height = height * ratio;
+    this.#ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (!this.#bounds) return;
+    const { x: [x0, x1], y: [y0, y1] } = this.#bounds;
+    const scale = Math.min((width * 0.78) / (x1 - x0 || 1), (height * 0.78) / (y1 - y0 || 1));
+    this.#view = { width, height, scale, left: width / 2 - ((x0 + x1) / 2) * scale, top: height / 2 + ((y0 + y1) / 2) * scale };
+    this.#draw();
   }
 
-  #tick() {
-    this.#frame = 0;
-    let moving = false;
+  /** Where an event is, in canvas px. */
+  #locate({ clientX, clientY }) {
+    const box = this.#canvas.getBoundingClientRect();
+    return { x: clientX - box.left, y: clientY - box.top };
+  }
+
+  #nearest(at, reach = GRAB.mouse) {
+    if (!this.#view) return null;
+    const { scale, left, top } = this.#view;
+    let best = null;
     for (const p of this.#points) {
-      let [goalX, goalY] = [0, 0];
-      if (this.#pointer) {
-        const [awayX, awayY] = [p.x - this.#pointer.x, p.y - this.#pointer.y];
-        const distance = Math.hypot(awayX, awayY) || 1;
-        if (distance < REACH) {
-          const force = (1 - distance / REACH) * PUSH;
-          goalX = (awayX / distance) * force;
-          goalY = (awayY / distance) * force;
-        }
-      }
-      p.vx = (p.vx + (goalX - p.dx) * 0.12) * 0.78;
-      p.vy = (p.vy + (goalY - p.dy) * 0.12) * 0.78;
-      p.dx += p.vx;
-      p.dy += p.vy;
-      moving ||= Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(goalX - p.dx) + Math.abs(goalY - p.dy) > 0.05;
+      const distance = Math.hypot(left + p.x * scale - at.x, top - p.y * scale - at.y);
+      if (distance < reach) [best, reach] = [p, distance];
+    }
+    return best;
+  }
+
+  #setActive(point) {
+    this.#canvas.style.cursor = this.#drag ? 'grabbing' : point ? 'grab' : '';
+    if (point === this.#active) return;
+    this.#active = point;
+    this.#draw();
+  }
+
+  #move(event) {
+    const { at, group } = this.#drag;
+    const { width, height, scale } = this.#view;
+    const now = this.#locate(event);
+    // Stay on the canvas, so a point can always be picked up again.
+    const dx = (Math.min(Math.max(now.x, 8), width - 8) - at.x) / scale;
+    const dy = (at.y - Math.min(Math.max(now.y, 8), height - 8)) / scale;
+    for (const { p, x, y } of group) {
+      p.x = x + dx;
+      p.y = y + dy;
     }
     this.#draw();
-    if (moving) this.#wake();
+    this.#onEdit(true);
   }
 
   #draw() {
@@ -133,9 +160,10 @@ export class Stage {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.restore();
-    if (!this.#contours.length) return;
-    const X = (p) => p.x + p.dx;
-    const Y = (p) => p.y + p.dy;
+    if (!this.#view) return;
+    const { scale, left, top } = this.#view;
+    const X = (p) => left + p.x * scale;
+    const Y = (p) => top - p.y * scale;
     const { accent, text, bg } = this.#colors;
 
     ctx.beginPath();
@@ -178,12 +206,14 @@ export class Stage {
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = text;
     for (const p of this.#points) {
+      const active = p === this.#active;
+      const r = active ? 6 : 3.5;
       ctx.beginPath();
-      if (p.on) ctx.rect(X(p) - 3.5, Y(p) - 3.5, 7, 7);
-      else ctx.arc(X(p), Y(p), 3, 0, Math.PI * 2);
-      ctx.fillStyle = p.on ? bg : text;
+      if (p.on) ctx.rect(X(p) - r, Y(p) - r, r * 2, r * 2);
+      else ctx.arc(X(p), Y(p), active ? 6 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = active ? accent : p.on ? bg : text;
       ctx.fill();
-      if (p.on) ctx.stroke();
+      if (p.on || active) ctx.stroke();
     }
   }
 }

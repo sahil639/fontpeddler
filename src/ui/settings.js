@@ -14,9 +14,6 @@ function load() {
 }
 const saved = load();
 
-export const DEFAULT_WORDS = 'Good type is quiet';
-export const prefs = { words: saved.words ?? DEFAULT_WORDS, size: saved.size ?? 72 };
-
 /** What this device should be asked to do. `slow` means the network, `lite` means motion and threads. */
 export const tier = {
   get lite() {
@@ -26,8 +23,7 @@ export const tier = {
 };
 
 export function setPref(key, value) {
-  if (key in prefs) prefs[key] = value;
-  else root.dataset[key] = value;
+  root.dataset[key] = value;
   saved[key] = value;
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));

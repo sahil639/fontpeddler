@@ -1,4 +1,4 @@
-// The big letter beside the converter. Any key changes the letter, "Next font" changes the font,
+// The big letter beside the converter. Drag its points to redraw it. Any key changes the letter, "Next font" changes the font,
 // and a font you drop takes the stage.
 import { STAGE_FONTS, fontById } from '../data/fonts.js';
 import { unpackOutline } from '../font/pack.js';
@@ -38,7 +38,9 @@ export async function stageFile({ name, bytes, info }) {
 }
 
 export function initHero() {
-  stage = new Stage($('#stage'));
+  const reset = $('#stage-reset');
+  stage = new Stage($('#stage'), (edited) => (reset.hidden = !edited));
+  reset.addEventListener('click', () => stage.reset());
   draw(letter);
 
   $('#stage-next').addEventListener('click', () => {
